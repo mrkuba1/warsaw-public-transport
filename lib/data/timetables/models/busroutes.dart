@@ -17,24 +17,16 @@ class Busroutes {
     };
   }
 
-  factory Busroutes.fromMap(Map<String, dynamic> map) {
+  factory Busroutes.fromList(List<dynamic> list) {
     return Busroutes(
-      routes: (map['result'] as List<dynamic>?)
-              ?.map((x) => BusRoute.fromList(x))
-              .whereType<BusRoute>()
-              .toList() ??
-          [],
+      routes: list.map((x) => BusRoute.fromList(x)).toList(),
     );
   }
 
   String toJson() => json.encode(toMap());
 
-  factory Busroutes.fromJson(String source) {
-    final list = json.decode(source) as List<dynamic>;
-    return Busroutes(
-      routes: list.map((x) => BusRoute.fromList(x)).toList(),
-    );
-  }
+  factory Busroutes.fromJson(String source) =>
+      Busroutes.fromList(json.decode(source) as List<dynamic>);
 
   @override
   String toString() {

@@ -9,9 +9,14 @@ class BusLine {
     return BusLine(number: number ?? this.number);
   }
 
-  factory BusLine.fromMap(Map<String, dynamic> map) {
+  factory BusLine.fromMap(dynamic map) {
+    final pairs = map is Map ? map['values'] : map;
+    final m = <String, String>{};
+    for (final p in pairs) {
+      m[p['key']] = p['value']?.toString() ?? '';
+    }
     return BusLine(
-      number: map['values'][0]['value']?.toString() ?? '',
+      number: m['linia'] ?? (m.isNotEmpty ? m.values.first : ''),
     );
   }
 

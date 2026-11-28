@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:warsaw_public_transport/data/busstops/models/busstopdata.dart';
 import 'package:warsaw_public_transport/data/lines/models/busline.dart';
 
 class BusRoute {
@@ -8,6 +9,7 @@ class BusRoute {
   final String route;
   final DateTime time;
   BusLine? line;
+  BusstopInfo? stop;
 
   BusRoute(
       {required this.team,
@@ -33,11 +35,12 @@ class BusRoute {
       'team': team,
       'destination': destination,
       'route': route,
-      'time': time
+      'time': time.toIso8601String()
     };
   }
 
-  factory BusRoute.fromList(List<dynamic> pairs) {
+  factory BusRoute.fromList(dynamic data) {
+    final pairs = data is Map ? data['values'] : data;
     final m = <String, String>{};
     for (final p in pairs) {
       m[p['key']] = p['value']?.toString() ?? '';
@@ -60,30 +63,42 @@ class BusRoute {
     return 'BusRoute(team: $team, destination: $destination, route: $route, time $time, line $line)';
   }
 
-  static DateTime parseTime(String timeString) {
+  // ZTM pisze kursy po polnocy jako 24:15, 25:03 itd.
+  // DateTime sam to przelicza na nastepny dzien
+  static DateTime parseTime(String timeString, {DateTime? today}) {
     List<String> parts = timeString.split(':');
-    if (parts.length == 3) {
-      int hour = int.parse(parts[0]);
-      int minute = int.parse(parts[1]);
-      int second = int.parse(parts[2]);
-
-      return DateTime(DateTime.now().year, DateTime.now().month,
-          DateTime.now().day, hour, minute, second);
-    } else {
+    if (parts.length < 2) {
       throw FormatException('Invalid time format: $timeString');
     }
+    int hour = int.parse(parts[0]);
+    int minute = int.parse(parts[1]);
+    int second = parts.length > 2 ? int.parse(parts[2]) : 0;
+
+    DateTime day = today ?? DateTime.now();
+    return DateTime(day.year, day.month, day.day, hour, minute, second);
   }
 
-  String formatTime(String dateTimeString) {
-    DateTime dateTime = DateTime.parse(dateTimeString);
-    String formattedTime =
-        '${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}';
+  String getTimeText() {
+    return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+  }
 
-    return formattedTime;
+  String getMinutesText(DateTime now) {
+    double minutes = time.difference(now).inSeconds / 60;
+    if (minutes < 1) {
+      return 'teraz';
+    }
+    if (minutes < 60) {
+      return 'za ${minutes.floor()} min';
+    }
+    return getTimeText();
   }
 
   void setBusLine(BusLine line) {
     this.line = line;
+  }
+
+  void setBusstop(BusstopInfo stop) {
+    this.stop = stop;
   }
 
   static List<BusRoute> sortBusRoutesByTime(List<BusRoute> busRoutes) {

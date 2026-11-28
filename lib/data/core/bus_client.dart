@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:warsaw_public_transport/data/core/base_client.dart';
 import 'package:warsaw_public_transport/data/core/bus_client_path.dart';
 import 'package:warsaw_public_transport/data/lines/models/busstoplines.dart';
@@ -11,7 +10,7 @@ class BusClient extends BABaseClient {
       BusClientPath.busstopsline.baseUri,
       {'busstopId': busstopID, 'busstopNr': busstopIDsmall},
     );
-    return BusstopLines.fromJson(utf8.decode(response.bodyBytes));
+    return BusstopLines.fromList(getResultList(response));
   }
 
   Future<Busroutes> getBusRoutes(
@@ -20,8 +19,7 @@ class BusClient extends BABaseClient {
       BusClientPath.timetables.baseUri,
       {'busstopId': busstopID, 'busstopNr': busstopIDsmall, 'line': line},
     );
-    return Busroutes.fromJson(utf8.decode(response.bodyBytes));
+    return Busroutes.fromList(getResultList(response));
     // print('Status: ${response.statusCode}');
-    // return utf8.decode(response.bodyBytes);
   }
 }

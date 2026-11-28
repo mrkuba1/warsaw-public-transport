@@ -1,7 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:warsaw_public_transport/data/core/bus_client.dart';
-import 'package:warsaw_public_transport/data/timetables/models/busroute.dart';
 import 'package:warsaw_public_transport/pages/stop_departures_page.dart';
 
 import 'data/busstops/models/busstopsinfo.dart';
@@ -40,20 +39,12 @@ class _StopsPageState extends State<StopsPage> {
     // BusClient().getBusstopLines('7009', '01').then(
     //       (result) => print(result.lines.map((l) => l.number).toList()),
     //     );
-    // BusClient().getBusRoutes('7009', '01', '182').then(print);
-    BusClient().getBusRoutes('7009', '01', '182').then((r) {
-      print('Wszystkich odjazdów dziś: ${r.routes.length}');
-      final next = BusRoute.sortBusRoutesByTime(r.routes).take(5);
-      for (final d in next) {
-        print(
-            '${d.time.hour}:${d.time.minute.toString().padLeft(2, '0')} → ${d.destination}');
-      }
-    });
   }
 
   Future<BusstopsInfo> _loadStops() async {
     final text = await rootBundle.loadString('assets/all_busstops_info.json');
-    return BusstopsInfo.fromJson(text);
+    // plik ma 9 MB, w glownym watku ekran sie zacinal
+    return compute(BusstopsInfo.fromJson, text);
   }
 
   @override
@@ -84,20 +75,28 @@ class _StopsPageState extends State<StopsPage> {
                   if (snapshot.hasError) {
                     return Center(child: Text('Błąd: ${snapshot.error}'));
                   }
-                  final stops = snapshot.data!.getBusstopsInfoByName(_query);
+                  final groups = snapshot.data!.getStopGroupsByName(_query);
+                  if (groups.isEmpty) {
+                    return const Center(child: Text('Nie ma takiego przystanku'));
+                  }
                   return ListView.builder(
-                      itemCount: stops.length,
+                      itemCount: groups.length,
                       itemBuilder: (context, i) {
-                        final s = stops[i];
+                        final g = groups[i];
                         return ListTile(
-                          title: Text('${s.name} ${s.smallid}'),
-                          subtitle: Text(s.destination),
+                          title: Text(g.name),
+                          subtitle: Text(
+                            g.getDestinations().join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: Text('${g.posts.length} sł.'),
                           onTap: () {
                             Navigator.push(
                                 context,
                                 MaterialPageRoute(
                                   builder: (context) =>
-                                      StopDeparturesPage(stop: s),
+                                      StopDeparturesPage(group: g),
                                 ));
                           },
                         );

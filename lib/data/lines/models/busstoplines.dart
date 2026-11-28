@@ -6,12 +6,17 @@ class BusstopLines {
 
   BusstopLines({required this.lines});
 
-  factory BusstopLines.fromJson(String source) {
-    final list = json.decode(source) as List<dynamic>;
+  factory BusstopLines.fromList(List<dynamic> list) {
     return BusstopLines(
-      lines: list.map((x) => BusLine.fromMap(x)).toList(),
+      lines: list
+          .map((x) => BusLine.fromMap(x))
+          .where((line) => line.number.isNotEmpty)
+          .toList(),
     );
   }
+
+  factory BusstopLines.fromJson(String source) =>
+      BusstopLines.fromList(json.decode(source) as List<dynamic>);
 
   BusLine getBuslinebyLine(String line) {
     return lines.firstWhere(

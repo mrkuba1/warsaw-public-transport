@@ -6,8 +6,9 @@ class BusstopInfo {
   final String name;
   final String streetid;
   final double latitude;
-  final double altitude;
+  final double longitude;
   final String destination;
+  final String validFrom;
 
   BusstopInfo({
     required this.id,
@@ -15,8 +16,9 @@ class BusstopInfo {
     required this.name,
     required this.streetid,
     required this.latitude,
-    required this.altitude,
+    required this.longitude,
     required this.destination,
+    this.validFrom = '',
   });
 
   BusstopInfo copyWith(
@@ -25,16 +27,18 @@ class BusstopInfo {
       String? name,
       String? streetid,
       double? latitude,
-      double? altitude,
-      String? destination}) {
+      double? longitude,
+      String? destination,
+      String? validFrom}) {
     return BusstopInfo(
       id: id ?? this.id,
       smallid: smallid ?? this.smallid,
       name: name ?? this.name,
       streetid: streetid ?? this.streetid,
       latitude: latitude ?? this.latitude,
-      altitude: altitude ?? this.altitude,
+      longitude: longitude ?? this.longitude,
       destination: destination ?? this.destination,
+      validFrom: validFrom ?? this.validFrom,
     );
   }
 
@@ -45,32 +49,39 @@ class BusstopInfo {
       'name': name,
       'streetid': streetid,
       'latitude': latitude,
-      'alitude': altitude,
-      'destination': destination
+      'longitude': longitude,
+      'destination': destination,
+      'validFrom': validFrom,
     };
   }
 
   factory BusstopInfo.fromMap(Map<String, dynamic> map) {
+    final m = <String, String>{};
+    for (final p in map['values']) {
+      m[p['key']] = p['value']?.toString() ?? '';
+    }
     return BusstopInfo(
-      id: map['values'][0]['value']?.toString() ?? '',
-      smallid: map['values'][1]['value']?.toString() ?? '',
-      name: map['values'][2]['value']?.toString() ?? '',
-      streetid: map['values'][3]['value']?.toString() ?? '',
-      latitude:
-          double.tryParse(map['values'][4]['value']?.toString() ?? '') ?? 0,
-      altitude:
-          double.tryParse(map['values'][5]['value']?.toString() ?? '') ?? 0,
-      destination: map['values'][6]['value']?.toString() ?? '',
+      id: m['zespol'] ?? '',
+      smallid: m['slupek'] ?? '',
+      name: m['nazwa_zespolu'] ?? '',
+      streetid: m['id_ulicy'] ?? '',
+      latitude: double.tryParse(m['szer_geo'] ?? '') ?? 0,
+      longitude: double.tryParse(m['dlug_geo'] ?? '') ?? 0,
+      destination: m['kierunek'] ?? '',
+      validFrom: m['obowiazuje_od'] ?? '',
     );
   }
+
   String toJson() => json.encode(toMap());
 
   factory BusstopInfo.fromJson(String source) =>
       BusstopInfo.fromMap(json.decode(source));
 
+  String get key => '$id-$smallid';
+
   @override
   String toString() {
-    return 'BusstopInfo(id: $id, smallid: $smallid, name: $name, streetid:$streetid, latitude: $latitude, alitude: $altitude, destitation: $destination)';
+    return 'BusstopInfo(id: $id, smallid: $smallid, name: $name, streetid: $streetid, latitude: $latitude, longitude: $longitude, destination: $destination)';
   }
 
   @override
@@ -78,24 +89,11 @@ class BusstopInfo {
     if (identical(this, other)) {
       return true;
     }
-    return other is BusstopInfo &&
-        other.id == id &&
-        other.smallid == smallid &&
-        other.name == name &&
-        other.streetid == streetid &&
-        other.altitude == altitude &&
-        other.latitude == latitude &&
-        other.destination == destination;
+    return other is BusstopInfo && other.id == id && other.smallid == smallid;
   }
 
   @override
   int get hashCode {
-    return id.hashCode ^
-        smallid.hashCode ^
-        name.hashCode ^
-        streetid.hashCode ^
-        altitude.hashCode ^
-        latitude.hashCode ^
-        destination.hashCode;
+    return id.hashCode ^ smallid.hashCode;
   }
 }
