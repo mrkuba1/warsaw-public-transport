@@ -13,6 +13,32 @@ class StopGroup {
     required this.posts,
   }) : searchName = normalizeText(name);
 
+  double get latitude {
+    final located = posts.where((p) => p.hasPosition).toList();
+    if (located.isEmpty) {
+      return 0;
+    }
+    double sum = 0;
+    for (final p in located) {
+      sum += p.latitude;
+    }
+    return sum / located.length;
+  }
+
+  double get longitude {
+    final located = posts.where((p) => p.hasPosition).toList();
+    if (located.isEmpty) {
+      return 0;
+    }
+    double sum = 0;
+    for (final p in located) {
+      sum += p.longitude;
+    }
+    return sum / located.length;
+  }
+
+  bool get hasPosition => latitude != 0 && longitude != 0;
+
   List<String> getDestinations() {
     List<String> destinations = [];
     for (final post in posts) {

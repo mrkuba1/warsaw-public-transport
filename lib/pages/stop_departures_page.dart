@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:warsaw_public_transport/data/busstops/models/busstopdata.dart';
 import 'package:warsaw_public_transport/data/busstops/models/stopgroup.dart';
@@ -7,7 +8,8 @@ import 'package:warsaw_public_transport/data/timetables/models/busroute.dart';
 
 class StopDeparturesPage extends StatefulWidget {
   final StopGroup group;
-  const StopDeparturesPage({super.key, required this.group});
+  final String? initialPost;
+  const StopDeparturesPage({super.key, required this.group, this.initialPost});
 
   @override
   State<StopDeparturesPage> createState() => _StopDeparturesPageState();
@@ -24,6 +26,7 @@ class _StopDeparturesPageState extends State<StopDeparturesPage> {
   @override
   void initState() {
     super.initState();
+    _selectedPost = widget.initialPost;
     _departuresFuture = _loadDepartures();
     _timer = Timer.periodic(const Duration(seconds: 30), (_) {
       setState(() => _now = DateTime.now());

@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:warsaw_public_transport/data/secrets.dart';
+import '../secrets.dart';
 
 class ApiException implements Exception {
   final String message;

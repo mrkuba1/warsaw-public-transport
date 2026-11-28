@@ -79,6 +79,8 @@ class BusstopInfo {
 
   String get key => '$id-$smallid';
 
+  bool get hasPosition => latitude != 0 && longitude != 0;
+
   @override
   String toString() {
     return 'BusstopInfo(id: $id, smallid: $smallid, name: $name, streetid: $streetid, latitude: $latitude, longitude: $longitude, destination: $destination)';

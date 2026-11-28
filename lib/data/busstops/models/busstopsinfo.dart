@@ -7,12 +7,16 @@ import 'package:warsaw_public_transport/utils/text_utils.dart';
 class BusstopsInfo {
   List<BusstopInfo> stops;
   List<StopGroup> groups = [];
+  Map<String, StopGroup> groupsById = {};
 
   BusstopsInfo({
     required this.stops,
   }) {
     stops = removeDuplicates(stops);
     groups = buildGroups(stops);
+    for (final group in groups) {
+      groupsById[group.id] = group;
+    }
   }
 
   BusstopsInfo copyWith({
@@ -97,5 +101,33 @@ class BusstopsInfo {
       }
     }
     return startsWith + contains;
+  }
+
+  StopGroup? getGroupById(String id) {
+    return groupsById[id];
+  }
+
+  List<BusstopInfo> getStopsInBounds(
+      double south, double west, double north, double east) {
+    return stops
+        .where((s) =>
+            s.hasPosition &&
+            s.latitude >= south &&
+            s.latitude <= north &&
+            s.longitude >= west &&
+            s.longitude <= east)
+        .toList();
+  }
+
+  List<StopGroup> getGroupsInBounds(
+      double south, double west, double north, double east) {
+    return groups
+        .where((g) =>
+            g.hasPosition &&
+            g.latitude >= south &&
+            g.latitude <= north &&
+            g.longitude >= west &&
+            g.longitude <= east)
+        .toList();
   }
 }
