@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../secrets.dart';
+import 'package:warsaw_public_transport/data/secrets.dart';
 
 class ApiException implements Exception {
   final String message;
@@ -11,7 +11,7 @@ class ApiException implements Exception {
 }
 
 abstract class BABaseClient {
-  Future<http.Response> post(Uri uri, Map<String, String> body) {
+  Future<http.Response> post(Uri uri, Map<String, dynamic> body) {
     return http
         .post(
           uri,
@@ -26,7 +26,6 @@ abstract class BABaseClient {
 
   List<dynamic> getResultList(http.Response response) {
     if (response.statusCode == 500) {
-      // nowe API daje 500 na wszystko: zly token, zly przystanek, zla linia
       throw ApiException('API odrzuciło zapytanie (500) - sprawdź token');
     }
     if (response.statusCode != 200) {

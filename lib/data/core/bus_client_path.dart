@@ -1,6 +1,7 @@
 enum BusClientPath {
   busstopsline,
-  timetables;
+  timetables,
+  vehicles;
 
   const BusClientPath();
 
@@ -10,6 +11,8 @@ enum BusClientPath {
         return 'get_ztm_lista_linii_na_przystanku';
       case BusClientPath.timetables:
         return 'get_ztm_odjazdy_linii_z_przystanku';
+      case BusClientPath.vehicles:
+        return 'get_ztm_lokalizacja_pojazdow';
     }
   }
 

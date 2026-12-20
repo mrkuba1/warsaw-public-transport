@@ -15,12 +15,11 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // IndexedStack zeby mapa nie resetowala sie przy przelaczaniu
       body: IndexedStack(
         index: _selectedTab,
-        children: const [
-          StopsPage(),
-          MapPage(),
+        children: [
+          const StopsPage(),
+          MapPage(isVisible: _selectedTab == 1),
         ],
       ),
       bottomNavigationBar: NavigationBar(

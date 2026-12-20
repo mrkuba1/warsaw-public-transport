@@ -7,11 +7,16 @@ import 'package:latlong2/latlong.dart';
 import 'package:warsaw_public_transport/data/busstops/load_stops.dart';
 import 'package:warsaw_public_transport/data/busstops/models/busstopsinfo.dart';
 import 'package:warsaw_public_transport/data/busstops/models/stopgroup.dart';
+import 'package:warsaw_public_transport/data/core/bus_client.dart';
+import 'package:warsaw_public_transport/data/vehicles/models/vehicle.dart';
+import 'package:warsaw_public_transport/data/vehicles/models/vehicles.dart';
 import 'package:warsaw_public_transport/pages/stop_departures_page.dart';
 import 'package:warsaw_public_transport/pages/stop_picker_page.dart';
+import 'package:warsaw_public_transport/utils/line_type.dart';
 
 class MapPage extends StatefulWidget {
-  const MapPage({super.key});
+  final bool isVisible;
+  const MapPage({super.key, this.isVisible = true});
 
   @override
   State<MapPage> createState() => _MapPageState();
@@ -24,10 +29,19 @@ class _MapPageState extends State<MapPage> {
   Timer? _cameraTimer;
   LatLng? _myPosition;
 
+  final BusClient _client = BusClient();
+  Timer? _vehiclesTimer;
+  Vehicles? _vehicles;
+  bool _showVehicles = true;
+  bool _loadingVehicles = false;
+  bool _vehiclesFailed = false;
+
   static const LatLng warsawCenter = LatLng(52.2297, 21.0122);
   static const double minZoomStops = 14;
   static const double minZoomPosts = 16;
+  static const double minZoomVehicles = 13;
   static const int maxMarkers = 400;
+  static const int maxVehicleMarkers = 300;
 
   @override
   void initState() {
@@ -37,12 +51,60 @@ class _MapPageState extends State<MapPage> {
         setState(() => _stops = stops);
       }
     });
+    _updateVehiclesTimer();
+  }
+
+  @override
+  void didUpdateWidget(MapPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isVisible != widget.isVisible) {
+      _updateVehiclesTimer();
+    }
   }
 
   @override
   void dispose() {
     _cameraTimer?.cancel();
+    _vehiclesTimer?.cancel();
     super.dispose();
+  }
+
+  // pojazdy co 15 s, ale tylko jak zakladka Mapa jest na ekranie
+  void _updateVehiclesTimer() {
+    _vehiclesTimer?.cancel();
+    _vehiclesTimer = null;
+    if (widget.isVisible && _showVehicles) {
+      _loadVehicles();
+      _vehiclesTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+        _loadVehicles();
+      });
+    }
+  }
+
+  Future<void> _loadVehicles() async {
+    if (_loadingVehicles) {
+      return;
+    }
+    _loadingVehicles = true;
+    try {
+      final vehicles = await _client.getAllVehicles();
+      if (mounted) {
+        setState(() {
+          _vehicles = vehicles;
+          _vehiclesFailed = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _vehiclesFailed = true);
+      }
+    }
+    _loadingVehicles = false;
+  }
+
+  void _toggleVehicles() {
+    setState(() => _showVehicles = !_showVehicles);
+    _updateVehiclesTimer();
   }
   
   void _onPositionChanged(MapCamera camera, bool hasGesture) {
@@ -207,6 +269,63 @@ class _MapPageState extends State<MapPage> {
     return markers;
   }
 
+  List<Marker> _buildVehicleMarkers() {
+    final camera = _camera;
+    final vehicles = _vehicles;
+    if (!_showVehicles ||
+        camera == null ||
+        vehicles == null ||
+        camera.zoom < minZoomVehicles) {
+      return [];
+    }
+
+    List<Marker> markers = [];
+    for (final v in vehicles.getFresh(DateTime.now())) {
+      if (markers.length >= maxVehicleMarkers) {
+        break;
+      }
+      if (camera.visibleBounds.contains(LatLng(v.latitude, v.longitude))) {
+        markers.add(_buildVehicleMarker(v));
+      }
+    }
+    return markers;
+  }
+
+  Marker _buildVehicleMarker(Vehicle v) {
+    return Marker(
+      point: LatLng(v.latitude, v.longitude),
+      width: 44,
+      height: 24,
+      child: _buildVehicleBadge(v),
+    );
+  }
+
+  Widget _buildVehicleBadge(Vehicle v) {
+    return Container(
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: getLineColor(v.line),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white, width: 2),
+      ),
+      child: Text(
+        v.line,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
+  String _getZoomHint(double zoom) {
+    if (_showVehicles && zoom < minZoomVehicles) {
+      return 'Przybliż, żeby zobaczyć przystanki i pojazdy';
+    }
+    return 'Przybliż, żeby zobaczyć przystanki';
+  }
+
   Widget _buildDot(double size) {
     return Center(
       child: Container(
@@ -248,6 +367,7 @@ class _MapPageState extends State<MapPage> {
                 userAgentPackageName: 'com.example.warsaw_public_transport',
               ),
               MarkerLayer(markers: _buildStopMarkers()),
+              MarkerLayer(markers: _buildVehicleMarkers()),
               if (_myPosition != null)
                 MarkerLayer(markers: [
                   Marker(
@@ -284,9 +404,17 @@ class _MapPageState extends State<MapPage> {
                     ),
                   ),
                   if (_camera != null && zoom < minZoomStops)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Chip(label: Text(_getZoomHint(zoom))),
+                    ),
+                  if (_showVehicles && _vehiclesFailed)
                     const Padding(
                       padding: EdgeInsets.only(top: 8),
-                      child: Chip(label: Text('Przybliż, żeby zobaczyć przystanki')),
+                      child: Chip(
+                        avatar: Icon(Icons.error_outline, color: Colors.red),
+                        label: Text('Nie udało się pobrać pojazdów'),
+                      ),
                     ),
                 ],
               ),
@@ -294,9 +422,24 @@ class _MapPageState extends State<MapPage> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _showMyLocation,
-        child: const Icon(Icons.my_location),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FloatingActionButton.small(
+            heroTag: 'pojazdy',
+            tooltip: _showVehicles ? 'Ukryj pojazdy' : 'Pokaż pojazdy',
+            onPressed: _toggleVehicles,
+            child: Icon(_showVehicles
+                ? Icons.directions_bus
+                : Icons.directions_bus_outlined),
+          ),
+          const SizedBox(height: 12),
+          FloatingActionButton(
+            heroTag: 'lokalizacja',
+            onPressed: _showMyLocation,
+            child: const Icon(Icons.my_location),
+          ),
+        ],
       ),
     );
   }
