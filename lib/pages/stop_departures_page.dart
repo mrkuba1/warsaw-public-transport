@@ -5,6 +5,7 @@ import 'package:warsaw_public_transport/data/busstops/models/busstopdata.dart';
 import 'package:warsaw_public_transport/data/busstops/models/stopgroup.dart';
 import 'package:warsaw_public_transport/data/core/bus_client.dart';
 import 'package:warsaw_public_transport/data/favorites.dart';
+import 'package:warsaw_public_transport/data/recent_stops.dart';
 import 'package:warsaw_public_transport/data/timetables/models/busroute.dart';
 
 class StopDeparturesPage extends StatefulWidget {
@@ -31,6 +32,7 @@ class _StopDeparturesPageState extends State<StopDeparturesPage> {
     _selectedPost = widget.initialPost;
     _departuresFuture = _loadDepartures();
     _loadFavorite();
+    RecentStops.add(widget.group.id);
     _timer = Timer.periodic(const Duration(seconds: 30), (_) {
       setState(() => _now = DateTime.now());
     });

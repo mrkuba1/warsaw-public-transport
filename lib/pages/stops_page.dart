@@ -3,6 +3,7 @@ import 'package:warsaw_public_transport/data/busstops/load_stops.dart';
 import 'package:warsaw_public_transport/data/busstops/models/busstopsinfo.dart';
 import 'package:warsaw_public_transport/data/busstops/models/stopgroup.dart';
 import 'package:warsaw_public_transport/data/favorites.dart';
+import 'package:warsaw_public_transport/data/recent_stops.dart';
 import 'package:warsaw_public_transport/pages/stop_departures_page.dart';
 
 class StopsPage extends StatefulWidget {
@@ -16,46 +17,73 @@ class _StopsPageState extends State<StopsPage> {
   late final Future<BusstopsInfo> _stopsFuture;
   String _query = '';
   List<String> _favoriteIds = [];
+  List<String> _recentIds = [];
 
   @override
   void initState() {
     super.initState();
     _stopsFuture = loadStops();
-    _loadFavorites();
+    _loadSavedStops();
     // gwiazdka moze byc kliknieta tez z mapy, wtedy tez trzeba odswiezyc
-    Favorites.changed.addListener(_loadFavorites);
+    Favorites.changed.addListener(_loadSavedStops);
+    RecentStops.changed.addListener(_loadSavedStops);
   }
 
   @override
   void dispose() {
-    Favorites.changed.removeListener(_loadFavorites);
+    Favorites.changed.removeListener(_loadSavedStops);
+    RecentStops.changed.removeListener(_loadSavedStops);
     super.dispose();
   }
 
-  Future<void> _loadFavorites() async {
-    List<String> ids = await Favorites.getIds();
+  Future<void> _loadSavedStops() async {
+    List<String> favorites = await Favorites.getIds();
+    List<String> recent = await RecentStops.getIds();
     if (mounted) {
-      setState(() => _favoriteIds = ids);
+      setState(() {
+        _favoriteIds = favorites;
+        _recentIds = recent;
+      });
     }
   }
 
-  // jak nic nie wpisano, ulubione ida na gore listy
+  // jak nic nie wpisano: najpierw ulubione, potem ostatnio ogladane, potem reszta
   List<StopGroup> _getGroups(BusstopsInfo info) {
     List<StopGroup> groups = info.getStopGroupsByName(_query);
-    if (_query.trim().isNotEmpty || _favoriteIds.isEmpty) {
+    if (_query.trim().isNotEmpty) {
       return groups;
     }
 
-    List<StopGroup> favorites = [];
-    for (final id in _favoriteIds) {
-      final group = info.getGroupById(id);
-      if (group != null) {
-        favorites.add(group);
+    List<String> topIds = [];
+    topIds.addAll(_favoriteIds);
+    for (final id in _recentIds) {
+      if (!topIds.contains(id)) {
+        topIds.add(id);
       }
     }
-    List<StopGroup> rest =
-        groups.where((g) => !_favoriteIds.contains(g.id)).toList();
-    return favorites + rest;
+    if (topIds.isEmpty) {
+      return groups;
+    }
+
+    List<StopGroup> top = [];
+    for (final id in topIds) {
+      final group = info.getGroupById(id);
+      if (group != null) {
+        top.add(group);
+      }
+    }
+    List<StopGroup> rest = groups.where((g) => !topIds.contains(g.id)).toList();
+    return top + rest;
+  }
+
+  Widget _buildLeadingIcon(StopGroup group) {
+    if (_favoriteIds.contains(group.id)) {
+      return const Icon(Icons.star, color: Colors.amber);
+    }
+    if (_recentIds.contains(group.id)) {
+      return const Icon(Icons.history);
+    }
+    return const Icon(Icons.signpost_outlined);
   }
 
   @override
@@ -95,9 +123,7 @@ class _StopsPageState extends State<StopsPage> {
                       itemBuilder: (context, i) {
                         final g = groups[i];
                         return ListTile(
-                          leading: _favoriteIds.contains(g.id)
-                              ? const Icon(Icons.star, color: Colors.amber)
-                              : const Icon(Icons.signpost_outlined),
+                          leading: _buildLeadingIcon(g),
                           title: Text(g.name),
                           subtitle: Text(
                             g.getDestinations().join(' · '),
