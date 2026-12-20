@@ -44,8 +44,7 @@ class _MapPageState extends State<MapPage> {
     _cameraTimer?.cancel();
     super.dispose();
   }
-
-  // mapa wola to przy kazdym ruchu, wiec przeliczamy markery dopiero jak ruch sie zatrzyma
+  
   void _onPositionChanged(MapCamera camera, bool hasGesture) {
     _cameraTimer?.cancel();
     _cameraTimer = Timer(const Duration(milliseconds: 150), () {
@@ -70,6 +69,9 @@ class _MapPageState extends State<MapPage> {
           error = 'Brak zgody na lokalizację';
         } else {
           final position = await Geolocator.getCurrentPosition();
+          if (!mounted) {
+            return;
+          }
           final point = LatLng(position.latitude, position.longitude);
           setState(() => _myPosition = point);
           _mapController.move(point, 16);

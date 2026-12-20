@@ -87,7 +87,10 @@ class _StopDeparturesPageState extends State<StopDeparturesPage> {
       _departuresFuture = future;
       _now = DateTime.now();
     });
-    await future;
+    try {
+      await future;
+    } catch (e) {
+    }
   }
 
   List<BusRoute> _getVisible(List<BusRoute> departures) {
