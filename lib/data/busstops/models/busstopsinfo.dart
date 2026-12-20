@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:warsaw_public_transport/data/busstops/models/busstopdata.dart';
 import 'package:warsaw_public_transport/data/busstops/models/stopgroup.dart';
+import 'package:warsaw_public_transport/utils/geo.dart';
 import 'package:warsaw_public_transport/utils/text_utils.dart';
 
 class BusstopsInfo {
@@ -50,7 +51,6 @@ class BusstopsInfo {
     return 'BusstopsInfo(stops: ${stops.length}, groups: ${groups.length})';
   }
 
-  // ten sam slupek bywa kilka razy z rozna data obowiazuje_od - zostaje najnowszy
   static List<BusstopInfo> removeDuplicates(List<BusstopInfo> stops) {
     Map<String, BusstopInfo> latest = {};
     for (final stop in stops) {
@@ -117,6 +117,22 @@ class BusstopsInfo {
             s.longitude >= west &&
             s.longitude <= east)
         .toList();
+  }
+
+  // najblizsze zespoly do punktu (np. mojej lokalizacji), od najblizszego
+  List<StopGroup> getNearestGroups(double lat, double lon,
+      {int limit = 10, double maxMeters = 1500}) {
+    List<StopGroup> near = groups
+        .where((g) =>
+            g.hasPosition &&
+            distanceInMeters(lat, lon, g.latitude, g.longitude) <= maxMeters)
+        .toList();
+    near.sort((a, b) {
+      double distanceA = distanceInMeters(lat, lon, a.latitude, a.longitude);
+      double distanceB = distanceInMeters(lat, lon, b.latitude, b.longitude);
+      return distanceA.compareTo(distanceB);
+    });
+    return near.take(limit).toList();
   }
 
   List<StopGroup> getGroupsInBounds(

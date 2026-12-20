@@ -4,6 +4,7 @@ import 'package:warsaw_public_transport/data/busstops/models/busstopsinfo.dart';
 import 'package:warsaw_public_transport/data/busstops/models/stopgroup.dart';
 import 'package:warsaw_public_transport/data/favorites.dart';
 import 'package:warsaw_public_transport/data/recent_stops.dart';
+import 'package:warsaw_public_transport/pages/nearby_stops_page.dart';
 import 'package:warsaw_public_transport/pages/stop_departures_page.dart';
 
 class StopsPage extends StatefulWidget {
@@ -89,7 +90,23 @@ class _StopsPageState extends State<StopsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Przystanki')),
+      appBar: AppBar(
+        title: const Text('Przystanki'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.near_me),
+            tooltip: 'W pobliżu',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const NearbyStopsPage(),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(

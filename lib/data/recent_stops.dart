@@ -1,12 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// ostatnio ogladane przystanki, najnowszy na poczatku listy
 class RecentStops {
   static const String _key = 'ostatnie_przystanki';
   static const int maxCount = 8;
 
-  // tak samo jak w Favorites - lista przystankow tego slucha
   static final ValueNotifier<int> changed = ValueNotifier(0);
 
   static Future<List<String>> getIds() async {
