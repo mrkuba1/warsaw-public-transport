@@ -7,6 +7,7 @@ import 'package:warsaw_public_transport/data/core/bus_client.dart';
 import 'package:warsaw_public_transport/data/favorites.dart';
 import 'package:warsaw_public_transport/data/recent_stops.dart';
 import 'package:warsaw_public_transport/data/timetables/models/busroute.dart';
+import 'package:warsaw_public_transport/widgets/line_badge.dart';
 
 class StopDeparturesPage extends StatefulWidget {
   final StopGroup group;
@@ -174,9 +175,7 @@ class _StopDeparturesPageState extends State<StopDeparturesPage> {
                       }
                       final d = departures[i];
                       return ListTile(
-                        leading: Text(d.line?.number ?? '?',
-                            style: const TextStyle(
-                                fontSize: 18, fontWeight: FontWeight.bold)),
+                        leading: LineBadge(line: d.line?.number ?? '?'),
                         title: Text('→ ${d.destination}'),
                         subtitle: Text(
                             'słupek ${d.stop?.smallid ?? '?'} · ${d.getTimeText()}'),
