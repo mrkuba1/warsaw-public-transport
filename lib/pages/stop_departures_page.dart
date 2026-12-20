@@ -7,6 +7,7 @@ import 'package:warsaw_public_transport/data/core/bus_client.dart';
 import 'package:warsaw_public_transport/data/favorites.dart';
 import 'package:warsaw_public_transport/data/recent_stops.dart';
 import 'package:warsaw_public_transport/data/timetables/models/busroute.dart';
+import 'package:warsaw_public_transport/utils/line_type.dart';
 import 'package:warsaw_public_transport/widgets/line_badge.dart';
 
 class StopDeparturesPage extends StatefulWidget {
@@ -24,6 +25,7 @@ class _StopDeparturesPageState extends State<StopDeparturesPage> {
   Timer? _timer;
   DateTime _now = DateTime.now();
   String? _selectedPost;
+  String? _selectedLine;
   int _failed = 0;
   bool _isFavorite = false;
 
@@ -115,7 +117,6 @@ class _StopDeparturesPageState extends State<StopDeparturesPage> {
     try {
       await future;
     } catch (e) {
-      // blad i tak pokazuje FutureBuilder, tu tylko zeby nie bylo "Unhandled Exception"
     }
   }
 
@@ -124,7 +125,27 @@ class _StopDeparturesPageState extends State<StopDeparturesPage> {
     return departures
         .where((d) => d.time.isAfter(from))
         .where((d) => _selectedPost == null || d.stop?.smallid == _selectedPost)
+        .where((d) => _selectedLine == null || d.line?.number == _selectedLine)
         .toList();
+  }
+
+  // linie, ktore odjezdzaja z wybranego slupka (albo z calego zespolu)
+  List<String> _getLines(List<BusRoute> departures) {
+    List<String> lines = [];
+    for (final d in departures) {
+      final number = d.line?.number;
+      if (number == null) {
+        continue;
+      }
+      if (_selectedPost != null && d.stop?.smallid != _selectedPost) {
+        continue;
+      }
+      if (!lines.contains(number)) {
+        lines.add(number);
+      }
+    }
+    lines.sort(compareLines);
+    return lines;
   }
 
   @override
@@ -143,6 +164,15 @@ class _StopDeparturesPageState extends State<StopDeparturesPage> {
       body: Column(
         children: [
           if (widget.group.posts.length > 1) _buildPostChips(),
+          FutureBuilder<List<BusRoute>>(
+            future: _departuresFuture,
+            builder: (context, snapshot) {
+              if (!snapshot.hasData) {
+                return const SizedBox.shrink();
+              }
+              return _buildLineChips(snapshot.data!);
+            },
+          ),
           Expanded(
             child: RefreshIndicator(
               onRefresh: _refresh,
@@ -157,6 +187,10 @@ class _StopDeparturesPageState extends State<StopDeparturesPage> {
                   }
                   final departures = _getVisible(snapshot.data!);
                   if (departures.isEmpty) {
+                    if (_selectedLine != null) {
+                      return _buildMessage(
+                          'Linia $_selectedLine nie ma odjazdów w najbliższych 3 godzinach');
+                    }
                     return _buildMessage(
                         'Brak odjazdów w najbliższych 3 godzinach');
                   }
@@ -205,10 +239,43 @@ class _StopDeparturesPageState extends State<StopDeparturesPage> {
       chips.add(ChoiceChip(
         label: Text('${post.smallid} → ${post.destination}'),
         selected: _selectedPost == post.smallid,
-        onSelected: (_) => setState(() => _selectedPost = post.smallid),
+        onSelected: (_) => setState(() {
+          _selectedPost = post.smallid;
+          // na innym slupku moze nie byc tej linii
+          _selectedLine = null;
+        }),
       ));
     }
+    return _buildChipRow(chips);
+  }
 
+  Widget _buildLineChips(List<BusRoute> departures) {
+    List<String> lines = _getLines(departures);
+    // jedna linia = nie ma czego filtrowac (chyba ze filtr jest juz wlaczony)
+    if (lines.length < 2 && _selectedLine == null) {
+      return const SizedBox.shrink();
+    }
+
+    List<Widget> chips = [
+      ChoiceChip(
+        label: const Text('Wszystkie linie'),
+        selected: _selectedLine == null,
+        onSelected: (_) => setState(() => _selectedLine = null),
+      ),
+    ];
+    for (final line in lines) {
+      chips.add(ChoiceChip(
+        avatar: CircleAvatar(backgroundColor: getLineColor(line), radius: 6),
+        label: Text(line),
+        selected: _selectedLine == line,
+        onSelected: (_) => setState(() => _selectedLine = line),
+      ));
+    }
+    return _buildChipRow(chips);
+  }
+
+  // jeden rzad chipow przewijany w bok (slupki i linie)
+  Widget _buildChipRow(List<Widget> chips) {
     return SizedBox(
       height: 56,
       child: ListView.separated(
