@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:warsaw_public_transport/data/busstops/models/busstopdata.dart';
 import 'package:warsaw_public_transport/data/busstops/models/stopgroup.dart';
 import 'package:warsaw_public_transport/data/core/bus_client.dart';
+import 'package:warsaw_public_transport/data/favorites.dart';
 import 'package:warsaw_public_transport/data/timetables/models/busroute.dart';
 
 class StopDeparturesPage extends StatefulWidget {
@@ -22,12 +23,14 @@ class _StopDeparturesPageState extends State<StopDeparturesPage> {
   DateTime _now = DateTime.now();
   String? _selectedPost;
   int _failed = 0;
+  bool _isFavorite = false;
 
   @override
   void initState() {
     super.initState();
     _selectedPost = widget.initialPost;
     _departuresFuture = _loadDepartures();
+    _loadFavorite();
     _timer = Timer.periodic(const Duration(seconds: 30), (_) {
       setState(() => _now = DateTime.now());
     });
@@ -37,6 +40,25 @@ class _StopDeparturesPageState extends State<StopDeparturesPage> {
   void dispose() {
     _timer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _loadFavorite() async {
+    bool fav = await Favorites.isFavorite(widget.group.id);
+    if (mounted) {
+      setState(() => _isFavorite = fav);
+    }
+  }
+
+  Future<void> _toggleFavorite() async {
+    bool fav = await Favorites.toggle(widget.group.id);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _isFavorite = fav);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(fav ? 'Dodano do ulubionych' : 'Usunięto z ulubionych'),
+      duration: const Duration(seconds: 1),
+    ));
   }
 
   Future<List<BusRoute>> _loadDepartures() async {
@@ -90,6 +112,7 @@ class _StopDeparturesPageState extends State<StopDeparturesPage> {
     try {
       await future;
     } catch (e) {
+      // blad i tak pokazuje FutureBuilder, tu tylko zeby nie bylo "Unhandled Exception"
     }
   }
 
@@ -104,7 +127,16 @@ class _StopDeparturesPageState extends State<StopDeparturesPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.group.name)),
+      appBar: AppBar(
+        title: Text(widget.group.name),
+        actions: [
+          IconButton(
+            icon: Icon(_isFavorite ? Icons.star : Icons.star_border),
+            tooltip: 'Ulubione',
+            onPressed: _toggleFavorite,
+          ),
+        ],
+      ),
       body: Column(
         children: [
           if (widget.group.posts.length > 1) _buildPostChips(),
