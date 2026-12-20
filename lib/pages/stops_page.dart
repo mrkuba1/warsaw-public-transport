@@ -6,6 +6,7 @@ import 'package:warsaw_public_transport/data/favorites.dart';
 import 'package:warsaw_public_transport/data/recent_stops.dart';
 import 'package:warsaw_public_transport/pages/nearby_stops_page.dart';
 import 'package:warsaw_public_transport/pages/stop_departures_page.dart';
+import 'package:warsaw_public_transport/utils/greeting.dart';
 
 class StopsPage extends StatefulWidget {
   const StopsPage({super.key});
@@ -91,7 +92,7 @@ class _StopsPageState extends State<StopsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Przystanki'),
+        title: Text(getGreeting(DateTime.now())),
         actions: [
           IconButton(
             icon: const Icon(Icons.near_me),
