@@ -13,6 +13,7 @@ import 'package:warsaw_public_transport/data/vehicles/models/vehicles.dart';
 import 'package:warsaw_public_transport/pages/stop_departures_page.dart';
 import 'package:warsaw_public_transport/pages/stop_picker_page.dart';
 import 'package:warsaw_public_transport/utils/line_type.dart';
+import 'package:warsaw_public_transport/widgets/line_badge.dart';
 
 class MapPage extends StatefulWidget {
   final bool isVisible;
@@ -296,7 +297,44 @@ class _MapPageState extends State<MapPage> {
       point: LatLng(v.latitude, v.longitude),
       width: 44,
       height: 24,
-      child: _buildVehicleBadge(v),
+      child: GestureDetector(
+        onTap: () => _showVehicleSheet(v),
+        child: _buildVehicleBadge(v),
+      ),
+    );
+  }
+
+  void _showVehicleSheet(Vehicle v) {
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    LineBadge(line: v.line),
+                    const SizedBox(width: 12),
+                    Text(
+                      v.isTram ? 'Tramwaj' : 'Autobus',
+                      style: Theme.of(sheetContext).textTheme.titleLarge,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text('Brygada ${v.brigade}'),
+                Text('Numer taborowy ${v.vehicleNumber}'),
+                Text('Ostatnia pozycja: ${v.getAgeText(DateTime.now())}'),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
