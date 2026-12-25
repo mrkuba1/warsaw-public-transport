@@ -36,6 +36,8 @@ class _MapPageState extends State<MapPage> {
   bool _showVehicles = true;
   bool _loadingVehicles = false;
   bool _vehiclesFailed = false;
+  String? _selectedLine;
+  bool _fitPending = false;
 
   static const LatLng warsawCenter = LatLng(52.2297, 21.0122);
   static const double minZoomStops = 14;
@@ -94,6 +96,9 @@ class _MapPageState extends State<MapPage> {
           _vehicles = vehicles;
           _vehiclesFailed = false;
         });
+        if (_fitPending) {
+          _fitToSelectedLine();
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -106,6 +111,86 @@ class _MapPageState extends State<MapPage> {
   void _toggleVehicles() {
     setState(() => _showVehicles = !_showVehicles);
     _updateVehiclesTimer();
+  }
+
+  Future<void> _askForLine() async {
+    String typed = '';
+    final line = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Pokaż linię'),
+          content: TextField(
+            autofocus: true,
+            textCapitalization: TextCapitalization.characters,
+            decoration: const InputDecoration(hintText: 'np. 17, 523, N25'),
+            onChanged: (value) => typed = value,
+            onSubmitted: (value) => Navigator.pop(dialogContext, value),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Anuluj'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, typed),
+              child: const Text('Pokaż'),
+            ),
+          ],
+        );
+      },
+    );
+    if (line == null || line.trim().isEmpty || !mounted) {
+      return;
+    }
+    _showLine(line.trim().toUpperCase());
+  }
+
+  void _showLine(String line) {
+    setState(() {
+      _selectedLine = line;
+      _fitPending = true;
+    });
+    if (!_showVehicles) {
+      // po wczytaniu pojazdow _loadVehicles sam dopasuje mape
+      _toggleVehicles();
+    } else if (_vehicles != null) {
+      _fitToSelectedLine();
+    }
+  }
+
+  void _fitToSelectedLine() {
+    _fitPending = false;
+    final line = _selectedLine;
+    final vehicles = _vehicles;
+    if (line == null || vehicles == null) {
+      return;
+    }
+
+    List<LatLng> points = [];
+    for (final v in vehicles.getFreshByLine(line, DateTime.now())) {
+      points.add(LatLng(v.latitude, v.longitude));
+    }
+    if (points.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Linia $line nie ma teraz pojazdów na mapie')),
+      );
+      return;
+    }
+    _mapController.fitCamera(CameraFit.coordinates(
+      coordinates: points,
+      padding: const EdgeInsets.fromLTRB(48, 160, 48, 120),
+      maxZoom: 15,
+    ));
+  }
+
+  int _countSelectedVehicles() {
+    final line = _selectedLine;
+    final vehicles = _vehicles;
+    if (line == null || vehicles == null) {
+      return 0;
+    }
+    return vehicles.getFreshByLine(line, DateTime.now()).length;
   }
   
   void _onPositionChanged(MapCamera camera, bool hasGesture) {
@@ -273,10 +358,20 @@ class _MapPageState extends State<MapPage> {
   List<Marker> _buildVehicleMarkers() {
     final camera = _camera;
     final vehicles = _vehicles;
-    if (!_showVehicles ||
-        camera == null ||
-        vehicles == null ||
-        camera.zoom < minZoomVehicles) {
+    if (!_showVehicles || vehicles == null) {
+      return [];
+    }
+
+    // wybrana linia: wszystkie jej pojazdy, przy kazdym zoomie
+    final line = _selectedLine;
+    if (line != null) {
+      return vehicles
+          .getFreshByLine(line, DateTime.now())
+          .map((v) => _buildVehicleMarker(v))
+          .toList();
+    }
+
+    if (camera == null || camera.zoom < minZoomVehicles) {
       return [];
     }
 
@@ -330,6 +425,18 @@ class _MapPageState extends State<MapPage> {
                 Text('Brygada ${v.brigade}'),
                 Text('Numer taborowy ${v.vehicleNumber}'),
                 Text('Ostatnia pozycja: ${v.getAgeText(DateTime.now())}'),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    icon: const Icon(Icons.alt_route),
+                    label: Text('Pokaż tylko linię ${v.line}'),
+                    onPressed: () {
+                      Navigator.pop(sheetContext);
+                      _showLine(v.line);
+                    },
+                  ),
+                ),
               ],
             ),
           ),
@@ -358,7 +465,7 @@ class _MapPageState extends State<MapPage> {
   }
 
   String _getZoomHint(double zoom) {
-    if (_showVehicles && zoom < minZoomVehicles) {
+    if (_showVehicles && _selectedLine == null && zoom < minZoomVehicles) {
       return 'Przybliż, żeby zobaczyć przystanki i pojazdy';
     }
     return 'Przybliż, żeby zobaczyć przystanki';
@@ -439,8 +546,26 @@ class _MapPageState extends State<MapPage> {
                       leading: const Icon(Icons.search),
                       title: const Text('Szukaj przystanku'),
                       onTap: _search,
+                      trailing: IconButton(
+                        icon: const Icon(Icons.alt_route),
+                        tooltip: 'Pokaż linię',
+                        onPressed: _askForLine,
+                      ),
                     ),
                   ),
+                  if (_selectedLine != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Chip(
+                        avatar: CircleAvatar(
+                          backgroundColor: getLineColor(_selectedLine!),
+                          radius: 6,
+                        ),
+                        label: Text(
+                            'Linia $_selectedLine · pojazdy: ${_countSelectedVehicles()}'),
+                        onDeleted: () => setState(() => _selectedLine = null),
+                      ),
+                    ),
                   if (_camera != null && zoom < minZoomStops)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
