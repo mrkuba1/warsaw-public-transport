@@ -7,6 +7,7 @@ import 'package:warsaw_public_transport/data/core/bus_client.dart';
 import 'package:warsaw_public_transport/data/favorites.dart';
 import 'package:warsaw_public_transport/data/recent_stops.dart';
 import 'package:warsaw_public_transport/data/timetables/models/busroute.dart';
+import 'package:warsaw_public_transport/pages/vehicle_page.dart';
 import 'package:warsaw_public_transport/utils/line_type.dart';
 import 'package:warsaw_public_transport/widgets/line_badge.dart';
 
@@ -215,6 +216,14 @@ class _StopDeparturesPageState extends State<StopDeparturesPage> {
                             'słupek ${d.stop?.smallid ?? '?'} · ${d.getTimeText()}'),
                         trailing: Text(d.getMinutesText(_now),
                             style: const TextStyle(fontSize: 16)),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => VehiclePage(departure: d),
+                            ),
+                          );
+                        },
                       );
                     },
                   );

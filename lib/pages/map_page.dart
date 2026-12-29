@@ -14,6 +14,7 @@ import 'package:warsaw_public_transport/pages/stop_departures_page.dart';
 import 'package:warsaw_public_transport/pages/stop_picker_page.dart';
 import 'package:warsaw_public_transport/utils/line_type.dart';
 import 'package:warsaw_public_transport/widgets/line_badge.dart';
+import 'package:warsaw_public_transport/widgets/vehicle_badge.dart';
 
 class MapPage extends StatefulWidget {
   final bool isVisible;
@@ -394,7 +395,7 @@ class _MapPageState extends State<MapPage> {
       height: 24,
       child: GestureDetector(
         onTap: () => _showVehicleSheet(v),
-        child: _buildVehicleBadge(v),
+        child: VehicleBadge(line: v.line),
       ),
     );
   }
@@ -442,25 +443,6 @@ class _MapPageState extends State<MapPage> {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildVehicleBadge(Vehicle v) {
-    return Container(
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: getLineColor(v.line),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white, width: 2),
-      ),
-      child: Text(
-        v.line,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
     );
   }
 
